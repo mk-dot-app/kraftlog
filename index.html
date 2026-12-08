@@ -113,6 +113,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .specs{display:grid;gap:8px;margin:8px 0}.spec{text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-height:44px}
 .spec b{display:block;font:700 18px "Barlow Condensed"}.spec.on{border-color:var(--red);background:var(--redbg)}
 .clsc{display:block;width:100%;text-align:left;cursor:pointer}.clsc.on{border-color:var(--red)}
+.fig2{flex:none;width:64px;height:64px;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:2px;display:flex;align-items:center;justify-content:center}.fig2.s{width:44px;height:44px}.fig2 svg{width:100%;height:100%}
+.mv{display:flex;flex-direction:column;gap:4px;flex:none}.mv .btn{min-height:40px;padding:0 14px}.btn:disabled{opacity:.35}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 </style>
 
@@ -559,6 +561,97 @@ function finishPlacement(A){const P=S.profile,res=A.ex.map(e=>{const d=e.sets.fi
    <table style="margin:10px 0">${res.map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${x.k==='w'?'1RM ≈ '+kg(r05(x.e1))+' kg':x.reps+' Wdh.'} → ${RANKL[x.ri]}</td></tr>`).join('')}</table>
    <p class="sm">${nr<before?'Dein Rang wurde von '+RANKL[before]+' auf '+RANKL[nr]+' eingestuft. Mit Rangprüfungen steigst du in der neuen Klasse wieder auf.':'Du behältst Rang '+RANKL[nr]+'.'} ${plansMsg} Wähle im Tab Held deine Spezialisierung.</p>`}
 
+/* ---------- Übungsbilder: animierte Bewegungsskizzen (Start → Ende) ---------- */
+const FIGP={
+ squat:['H50 22 S50 31 E43 37 A47 31 I50 57 K51 75 F50 93','H58 42 S53 50 E46 55 A50 49 I38 69 K58 72 F50 93',[['bar','A']],'Füße schulterbreit, Brust aufrecht, Hüfte nach hinten-unten, bis die Oberschenkel mindestens parallel sind. Knie folgen den Fußspitzen.'],
+ goblet:['H50 22 S50 31 E55 42 A57 36 I50 57 K51 75 F50 93','H56 42 S52 50 E58 60 A60 54 I38 69 K58 72 F50 93',[['db','A']],'Gewicht vor der Brust halten, aufrecht tief in die Hocke gehen, Ellbogen zwischen die Knie.'],
+ hinge:['H50 22 S50 31 E51 44 A52 57 I48 57 K49 75 F48 93','H74 42 S66 46 E66 58 A66 70 I42 58 K47 76 F47 93',[['bar','A']],'Rücken gerade, Hüfte weit nach hinten schieben, Gewicht nah am Bein führen, durch Strecken der Hüfte aufrichten.'],
+ deadlift:['H50 22 S50 31 E51 44 A52 57 I48 57 K49 75 F48 93','H72 54 S64 58 E64 70 A64 82 I42 64 K56 76 F48 93',[['bar','A']],'Stange über der Fußmitte, Rücken gerade, Brust raus. Mit Beinen und Hüfte zugleich hochdrücken, Stange nah am Körper.'],
+ kbswing:['H50 22 S50 31 E61 34 A72 34 I50 57 K51 75 F50 93','H70 44 S64 48 E54 58 A46 66 I42 60 K48 77 F48 93',[['kb','A']],'Explosiver Hüftstoß: Kettlebell zwischen den Beinen zurückschwingen, Hüfte kraftvoll strecken, Arme nur führen.'],
+ lunge:['H50 22 S50 31 E50 44 A51 57 I50 57 K60 74 F64 93 k42 75 f34 93','H50 32 S50 41 E50 54 A51 67 I49 66 K66 70 F66 93 k44 86 f30 92',[['db','A']],'Großer Schritt, Oberkörper aufrecht, hinteres Knie Richtung Boden, über die Ferse des vorderen Beins hochdrücken.'],
+ bulgarian:['H50 22 S50 31 E50 44 A51 57 I50 57 K60 74 F64 93 k40 70 f26 68','H50 34 S50 43 E50 56 A51 69 I49 68 K66 72 F66 93 k42 84 f26 68',[['bench',{x:14,y:68,w:22,h:4}],['db','A']],'Hinterer Fuß auf der Bank, Oberkörper aufrecht, senkrecht nach unten gehen, über das vordere Bein hochdrücken.'],
+ hipthrust:['H24 76 S32 78 E38 86 A44 86 I52 86 K64 70 F70 93','H24 74 S32 76 E38 84 A44 84 I52 68 K66 68 F70 93',[['bench',{x:12,y:80,w:24,h:5}],['bar','I']],'Schulterblätter auf der Bank, Füße hüftbreit, Hüfte bis zur Linie Knie–Schulter hochdrücken, oben Gesäß anspannen.'],
+ bridge:['H22 88 S30 89 E38 92 A46 92 I52 90 K64 74 F70 93','H22 88 S30 89 E38 92 A46 92 I52 74 K64 72 F70 93',[],'Rückenlage, Füße aufgestellt, Hüfte anheben bis Knie, Hüfte und Schultern eine Linie bilden, Gesäß fest.'],
+ bench:['H22 62 S30 64 E42 68 A40 56 I58 64 K70 72 F74 93','H22 62 S30 64 E38 51 A40 38 I58 64 K70 72 F74 93',[['bench',{x:18,y:66,w:46,h:5}],['bar','A']],'Schulterblätter zusammen, Füße fest am Boden, Gewicht kontrolliert zur unteren Brust senken und gerade nach oben drücken.'],
+ incline:['H28 50 S34 57 E40 68 A36 56 I56 72 K68 74 F74 93','H28 50 S34 57 E32 46 A30 34 I56 72 K68 74 F74 93',[['bench',{x:24,y:74,w:38,h:5}],['db','A']],'Schrägbank 30–45°, Kurzhanteln über der oberen Brust nach oben drücken, kontrolliert absenken.'],
+ floorpress:['H24 86 S32 88 E38 92 A34 82 I58 88 K70 76 F76 93','H24 86 S32 88 E33 76 A33 64 I58 88 K70 76 F76 93',[['db','A']],'Rückenlage, Oberarme berühren unten kurz den Boden, Gewichte gerade nach oben drücken.'],
+ pushup:['H74 63 S66 67 E66 80 A66 93 I43 80 K32 86 F20 93','H74 79 S66 83 E57 87 A66 93 I43 88 K32 90.5 F20 93',[],'Körper bildet eine Linie, Hände unter den Schultern, Brust bis knapp über den Boden senken und hochdrücken.'],
+ pike:['H66 80 S62 72 E64 82 A66 93 I44 52 K36 72 F28 93','H66 88 S62 80 E56 86 A66 93 I46 58 K37 75 F28 93',[],'Hüfte hoch (umgedrehtes V), Kopf zwischen die Hände senken und wieder hochdrücken – trainiert die Schultern.'],
+ plank:['H74 76 S66 80 E66 93 A78 93 I43 86.5 K32 89.6 F20 93','',[],'Unterarme unter den Schultern, Körper gerade wie ein Brett, Bauch und Gesäß fest, nicht durchhängen.'],
+ sideplank:['H72 60 S66 66 E66 79 A66 93 I43 79 K32 86 F20 93 e66 55 a66 42','',[],'Seitlich auf Unterarm oder Hand stützen, Hüfte hoch, Körper in einer Linie. Seiten wechseln.'],
+ mclimb:['H74 63 S66 67 E66 80 A66 93 I43 77 K32 85 F20 93 k54 80 f48 88','H74 63 S66 67 E66 80 A66 93 I43 77 K54 80 F48 88 k32 85 f20 93',[],'Stützposition, Knie abwechselnd schnell zur Brust ziehen, Hüfte bleibt tief.'],
+ row:['H74 42 S66 46 E66 58 A66 70 I42 58 K47 76 F47 93','H74 42 S66 46 E56 40 A62 50 I42 58 K47 76 F47 93',[['bar','A']],'Oberkörper vorgebeugt mit geradem Rücken, Gewicht zum Bauchnabel ziehen, Schulterblätter zusammen.'],
+ seatedrow:['H44 46 S42 55 E54 59 A66 61 I40 80 K58 74 F72 82','H42 46 S40 55 E30 58 A44 60 I40 80 K58 74 F72 82',[['bench',{x:28,y:82,w:24,h:5}],['cable','A',[96,61]]],'Aufrecht sitzen, Griff zum Bauch ziehen, Schulterblätter zusammen, langsam zurücklassen.'],
+ invrow:['H72 58 S64 60 E67 50 A70 40 I40 74 K28 82 F16 90','H74 44 S66 48 E58 46 A70 40 I42 66 K29 78 F16 90',[['hbar',{x:58,y:40,w:24}]],'Körper gestreckt unter der Stange, Brust zur Stange ziehen, Gesäß und Bauch fest.'],
+ pullup:['H52 30 S50 36 E50 23 A50 10 I50 62 K50 77 F51 92','H52 16 S50 23 E40 22 A50 10 I50 49 K50 65 F51 80',[['hbar',{x:36,y:10,w:28}]],'Aus dem gestreckten Hang Brust zur Stange ziehen, bis das Kinn über der Stange ist, kontrolliert ablassen.',1],
+ hang:['H52 30 S50 36 E50 23 A50 10 I50 62 K50 77 F51 92','',[['hbar',{x:36,y:10,w:28}]],'Schulterbreit greifen, ruhig hängen, Schultern aktiv nach unten ziehen.',1],
+ hangleg:['H52 30 S50 36 E50 23 A50 10 I50 62 K50 77 F51 92','H52 30 S50 36 E50 23 A50 10 I50 62 K66 58 F82 56',[['hbar',{x:36,y:10,w:28}]],'Im Hang die Beine kontrolliert bis zur Waagerechten anheben, ohne Schwung.',1],
+ latpull:['H47 46 S46 55 E49 41 A52 28 I46 80 K62 78 F66 93','H47 46 S46 55 E38 58 A48 48 I46 80 K62 78 F66 93',[['bench',{x:36,y:82,w:22,h:5}],['cable','A',[52,-4]]],'Stange breit greifen, zur oberen Brust ziehen, Ellbogen nach unten führen.'],
+ facepull:['H50 22 S50 31 E61 36 A73 34 I50 57 K51 75 F50 93','H50 22 S50 31 E44 28 A56 22 I50 57 K51 75 F50 93',[['cable','A',[96,30]]],'Seil auf Gesichtshöhe ziehen, Ellbogen hoch und außen, Hände neben die Ohren.'],
+ ohp:['H50 22 S50 31 E56 38 A54 28 I50 57 K51 75 F50 93','H50 22 S50 31 E52 18 A51 6 I50 57 K51 75 F50 93',[['bar','A']],'Gewicht vor den Schultern, Bauch fest, gerade über den Kopf drücken.'],
+ pushpress:['H50 26 S50 35 E56 42 A54 32 I48 61 K56 77 F50 93','H50 22 S50 31 E52 18 A51 6 I50 57 K51 75 F50 93',[['bar','A']],'Kurz in die Knie gehen und den Schwung aus den Beinen nutzen, um die Last explosiv über den Kopf zu drücken.'],
+ dips:['H53 26 S52 34 E54 45 A54 56 I50 60 K44 74 F52 82','H52 38 S50 46 E40 48 A54 56 I46 72 K40 84 F48 92',[['hbar',{x:46,y:56,w:20}]],'Auf den Barren stützen, Ellbogen nach hinten beugen bis die Oberarme etwa waagerecht sind, kraftvoll hochdrücken.',1],
+ benchdip:['H40 40 S40 48 E36 58 A34 66 I44 72 K64 72 F74 93','H40 50 S40 58 E30 58 A34 66 I44 82 K64 76 F74 93',[['bench',{x:20,y:66,w:20,h:4}]],'Hände hinter dir auf der Bank, Ellbogen nach hinten beugen und wieder strecken.'],
+ curl:['H50 22 S50 31 E50 44 A52 57 I50 57 K51 75 F50 93','H50 22 S50 31 E50 44 A60 36 I50 57 K51 75 F50 93',[['db','A']],'Ellbogen am Körper, Gewicht kontrolliert zur Schulter beugen, langsam ablassen.'],
+ pushdown:['H50 22 S50 31 E51 44 A60 38 I50 57 K51 75 F50 93','H50 22 S50 31 E51 44 A54 57 I50 57 K51 75 F50 93',[['cable','A',[62,-4]]],'Ellbogen am Körper, Unterarme nach unten strecken, langsam zurück.'],
+ ohtri:['H50 22 S50 31 E54 12 A44 20 I50 57 K51 75 F50 93','H50 22 S50 31 E54 12 A55 0 I50 57 K51 75 F50 93',[['db','A']],'Ellbogen zeigen nach oben, Gewicht hinter dem Kopf senken und nach oben strecken.'],
+ latraise:['H50 22 S50 31 E42 43 A40 55 I50 57 K46 75 F44 93 e58 43 a60 55 k54 75 f56 93','H50 22 S50 31 E38 32 A26 32 I50 57 K46 75 F44 93 e62 32 a74 32 k54 75 f56 93',[['db','A'],['db','a']],'Leicht gebeugte Ellbogen, Arme seitlich bis Schulterhöhe heben, langsam senken.',0,1],
+ fly:['H50 22 S50 31 E36 34 A24 40 I50 57 K46 75 F44 93 e64 34 a76 40 k54 75 f56 93','H50 22 S50 31 E42 38 A48 44 I50 57 K46 75 F44 93 e58 38 a52 44 k54 75 f56 93',[],'Arme leicht gebeugt in einem Bogen vor der Brust zusammenführen, langsam öffnen.',0,1],
+ extrot:['H50 22 S50 31 E44 45 A46 52 I50 57 K46 75 F44 93 e56 45 a54 52 k54 75 f56 93','H50 22 S50 31 E44 45 A32 48 I50 57 K46 75 F44 93 e56 45 a68 48 k54 75 f56 93',[],'Ellbogen am Körper, Unterarme nach außen drehen, Schulterblätter zusammen.',0,1],
+ calf:['H50 22 S50 31 E50 44 A51 57 I50 57 K51 75 F50 93','H50 18 S50 27 E50 40 A51 53 I50 53 K51 71 F51 90',[],'Auf die Zehenspitzen hochdrücken, oben kurz halten, langsam absenken.'],
+ wallsit:['H40 38 S40 46 E42 58 A44 68 I40 70 K60 70 F60 93','',[['wall',34]],'Rücken an der Wand, Knie im 90°-Winkel, Gewicht auf den Fersen, halten.'],
+ legpress:['H24 48 S28 56 E36 62 A42 66 I42 74 K52 56 F66 60','H24 48 S28 56 E36 62 A42 66 I42 74 K60 60 F78 50',[['bench',{x:22,y:76,w:26,h:5}],['plate','F']],'Rücken fest an der Lehne, Füße schulterbreit, Plattform wegdrücken, ohne die Knie ganz durchzustrecken.'],
+ legcurl:['H20 66 S28 70 E26 78 A32 80 I56 70 K72 70 F88 70','H20 66 S28 70 E26 78 A32 80 I56 70 K72 70 F74 52',[['bench',{x:18,y:72,w:58,h:5}]],'Bauchlage, Fersen kontrolliert zum Gesäß ziehen, langsam strecken.'],
+ hollow:['H28 81 S34 84 E24 80 A13 77 I50 90 K66 86 F82 82','',[],'Unteren Rücken auf den Boden pressen, Schultern und gestreckte Beine leicht anheben, halten.'],
+ deadbug:['H22 88 S30 89 E30 76 A30 63 I50 90 K50 74 F62 74 e20 88 a9 88 k66 90 f82 90','H22 88 S30 89 E20 88 A9 88 I50 90 K66 90 F82 90 e30 76 a30 63 k50 74 f62 74',[],'Rückenlage, gegengleich Arm und Bein strecken, der untere Rücken bleibt am Boden.'],
+ legraise:['H20 88 S28 89 E38 92 A46 92 I50 90 K66 90 F82 90','H20 88 S28 89 E38 92 A46 92 I50 90 K56 74 F60 57',[],'Rückenlage, gestreckte Beine kontrolliert anheben und langsam absenken, ohne den Boden zu berühren.'],
+ abwheel:['H67 60 S60 66 E61 76 A62 86 I44 72 K40 92 F26 92','H82 76 S74 80 E80 84 A86 86 I52 82 K40 92 F26 92',[['wheel','A']],'Aus dem Kniestand das Rad nach vorne rollen, Bauch fest, Rücken nicht durchhängen lassen, zurückrollen.'],
+ russian:['H58 58 S54 66 E62 72 A68 70 I44 86 K60 76 F74 80','H58 58 S54 66 E50 74 A46 76 I44 86 K60 76 F74 80',[['ball','A']],'Im V-Sitz den Oberkörper zurücklehnen und abwechselnd zu beiden Seiten drehen.'],
+ pallof:['H50 22 S50 31 E56 44 A60 38 I50 57 K51 75 F50 93','H50 22 S50 31 E64 36 A76 36 I50 57 K51 75 F50 93',[['cable','A',[2,38]]],'Seitlich zum Zug stehen, Griff vor der Brust nach vorne drücken und der Drehung widerstehen.'],
+ woodchop:['H48 22 S48 31 E40 20 A32 10 I50 57 K51 75 F50 93','H52 26 S52 35 E62 46 A72 58 I50 59 K53 76 F50 93',[['cable','A',[6,0]]],'Diagonal von oben nach unten ziehen, Drehung aus dem Rumpf, Arme lang.'],
+ superman:['H20 88 S28 90 E18 90 A8 90 I56 91 K72 91 F88 91','H20 82 S28 85 E18 80 A8 76 I56 91 K72 87 F88 83',[],'Bauchlage, Arme und Beine gleichzeitig leicht anheben, kurz halten, absenken.'],
+ boxjump:['H58 44 S52 50 E40 56 A34 64 I40 70 K56 74 F48 93','H76 10 S76 18 E78 30 A82 40 I76 44 K78 58 F76 74',[['box',{x:62,y:74,w:28,h:19}]],'Aus der Hocke explosiv abspringen, weich und leise auf der Box landen, heruntersteigen.'],
+ jumpsquat:['H58 42 S53 50 E46 55 A44 62 I38 69 K58 72 F50 93','H50 10 S50 19 E52 8 A53 0 I50 45 K51 63 F50 80',[],'Tief in die Hocke, explosiv nach oben springen, weich landen.'],
+ broadjump:['H40 42 S34 48 E24 56 A18 62 I24 68 K38 74 F30 93','H80 42 S74 48 E84 52 A92 50 I64 68 K78 74 F72 93',[],'Arme schwungvoll nach vorne, explosiv nach vorne springen und in der Hocke landen.'],
+ jumplunge:['H50 32 S50 41 E50 54 A51 67 I49 66 K66 70 F66 93 k44 86 f30 92','H50 32 S50 41 E50 54 A51 67 I49 66 K44 86 F30 92 k66 70 f66 93',[],'Aus dem Ausfallschritt explosiv springen und in der Luft die Beine wechseln.'],
+ slam:['H50 22 S50 31 E52 18 A52 6 I50 57 K51 75 F50 93','H70 46 S64 50 E66 64 A66 78 I42 60 K50 77 F48 93',[['ball','A']],'Ball über den Kopf heben und mit voller Kraft auf den Boden schmettern.'],
+ rotthrow:['H48 22 S48 31 E40 46 A38 58 I50 57 K51 75 F50 93','H52 22 S52 31 E64 36 A78 34 I50 57 K53 75 F50 93',[['ball','A']],'Ball seitlich an der Hüfte, explosiv aus der Hüftdrehung gegen die Wand werfen.'],
+ chestpass:['H50 22 S50 31 E54 44 A60 38 I50 57 K51 75 F50 93','H52 22 S52 31 E66 34 A80 33 I50 57 K52 75 F50 93',[['ball','A']],'Ball vor der Brust, explosiv nach vorne stoßen.'],
+ farmer:['H50 22 S50 31 E50 44 A50 57 I50 57 K56 75 F60 93 k44 75 f40 93','H50 22 S50 31 E50 44 A50 57 I50 57 K44 75 F40 93 k56 75 f60 93',[['db','A']],'Schwere Gewichte seitlich tragen, aufrecht gehen, Schultern unten, Bauch fest.'],
+ generic:['H50 22 S50 31 E54 43 A56 55 I50 57 K51 75 F50 93','',[],'Saubere Technik vor Gewicht: kontrolliert bewegen, volle Bewegungsamplitude.']};
+const FIGN={'Kniebeuge':'squat','Goblet Squat':'goblet','Rumänisches Kreuzheben':'hinge','Bulgarische Kniebeuge':'bulgarian','Beinpresse':'legpress','Ausfallschritte':'lunge','Hip Thrust':'hipthrust','Glute Bridge':'bridge','Einbeiniges Kreuzheben':'hinge:db','Beinbeuger':'legcurl','Wadenheben':'calf',
+ 'Box Jumps':'boxjump','Sprungkniebeuge':'jumpsquat','Kettlebell-Swing':'kbswing','Weitsprung aus dem Stand':'broadjump','Sprungausfallschritte':'jumplunge','Hängendes Beinheben':'hangleg','Beinheben liegend':'legraise','Pallof-Press':'pallof','Ab-Wheel':'abwheel','Kabel-Holzhacker':'woodchop','Dead Bug':'deadbug','Russian Twist':'russian',
+ 'Medizinball-Rotationswurf':'rotthrow','Medizinball-Slam':'slam','Mountain Climbers explosiv':'mclimb','Planke':'plank','Seitstütz (je Seite)':'sideplank','Hollow Hold':'hollow','Wandsitzen':'wallsit','Dead Hang':'hang','Farmers Walk':'farmer',
+ 'Kreuzheben':'deadlift','Klimmzüge':'pullup','Langhantelrudern':'row','Kurzhantelrudern einarmig':'row:db','Latzug':'latpull','Kabelrudern':'seatedrow','Rudern unter der Stange':'invrow','Rückenstrecken (Superman)':'superman','Face Pulls':'facepull','Explosives Kabelrudern':'seatedrow','Explosive Klimmzüge':'pullup',
+ 'Bankdrücken':'bench','Kurzhantel-Bankdrücken':'bench:db','Schrägbankdrücken Kurzhantel':'incline','Kurzhantel-Bodendrücken':'floorpress','Dips':'dips','Liegestütze':'pushup','Kabelzug-Fliegende':'fly','Explosive Liegestütze':'pushup','Medizinball-Brustpass':'chestpass',
+ 'Schulterdrücken':'ohp','Pike-Liegestütze':'pike','Seitheben':'latraise','Außenrotation':'extrot','Push Press':'pushpress','Bizepscurls':'curl','Hammercurls':'curl','Trizepsdrücken am Kabel':'pushdown','Enge Liegestütze':'pushup','Trizeps-Dips an der Bank':'benchdip','Überkopf-Trizepsstrecken':'ohtri'};
+const FIGK=[['kniebeuge','squat'],['squat','squat'],['kreuzheben','hinge'],['ausfall','lunge'],['bankdrück','bench'],['schulterdrück','ohp'],['rudern','row'],['klimmz','pullup'],['latzug','latpull'],['dips','dips'],['liegestütz','pushup'],['curl','curl'],['trizeps','pushdown'],['seitheb','latraise'],['plank','plank'],['planke','plank'],['beinheb','legraise'],['crunch','legraise'],['wade','calf'],['sprung','jumpsquat'],['swing','kbswing']];
+function figKey(n){const k=key(n),hit=Object.keys(FIGN).find(x=>key(x)===k);if(hit)return FIGN[hit];const kw=FIGK.find(x=>k.includes(x[0]));return kw?kw[1]:'generic'}
+const parsePose=s=>{const o={};String(s).replace(/([A-Za-z])(-?[\d.]+)\s+(-?[\d.]+)/g,(m,k,x,y)=>{o[k]=[+x,+y]});return o};
+let RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+function figSVG(n,sz,anim){const [pk,alt]=figKey(n).split(':'),P=FIGP[pk]||FIGP.generic,a=parsePose(P[0]),b=P[1]?parsePose(P[1]):a,front=P[5],noG=P[4];
+  const mv=anim&&!RM&&P[1],T='dur="2.6s" repeatCount="indefinite" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"';
+  const av=(attr,x,y)=>mv&&x!==y?`<animate attributeName="${attr}" values="${x};${y};${x}" ${T}/>`:'';
+  const ln=(p,q,o)=>a[p]&&a[q]?`<line x1="${a[p][0]}" y1="${a[p][1]}" x2="${a[q][0]}" y2="${a[q][1]}" stroke-opacity="${o}">${av('x1',a[p][0],(b[p]||a[p])[0])}${av('y1',a[p][1],(b[p]||a[p])[1])}${av('x2',a[q][0],(b[q]||a[q])[0])}${av('y2',a[q][1],(b[q]||a[q])[1])}</line>`:'';
+  const back=front?1:.45;let g='';
+  for(const pr of P[2]){if(pr[0]==='bench'||pr[0]==='box'){const r=pr[1];g+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="1.5" fill="var(--line)" stroke="var(--mute)" stroke-width="1"/>`}
+    else if(pr[0]==='hbar'){const r=pr[1];g+=`<line x1="${r.x}" y1="${r.y}" x2="${r.x+r.w}" y2="${r.y}" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"/>`}
+    else if(pr[0]==='wall')g+=`<line x1="${pr[1]}" y1="-6" x2="${pr[1]}" y2="94" stroke="var(--mute)" stroke-width="3"/>`;
+    else if(pr[0]==='cable'){const k=pr[1],t=pr[2];g+=`<line x1="${t[0]}" y1="${t[1]}" x2="${a[k][0]}" y2="${a[k][1]}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="2 2">${av('x2',a[k][0],(b[k]||a[k])[0])}${av('y2',a[k][1],(b[k]||a[k])[1])}</line>`}}
+  g+=`<g stroke="var(--ink)" stroke-width="4.2" stroke-linecap="round">${ln('S','e',back)}${ln('e','a',back)}${ln('I','k',back)}${ln('k','f',back)}${ln('I','K',1)}${ln('K','F',1)}${ln('S','I',1)}${ln('S','E',1)}${ln('E','A',1)}</g>`;
+  g+=`<circle cx="${a.H[0]}" cy="${a.H[1]}" r="6" fill="var(--ink)">${av('cx',a.H[0],b.H[0])}${av('cy',a.H[1],b.H[1])}</circle>`;
+  for(const pr of P[2]){const k=pr[1];if(typeof k!=='string'||!a[k])continue;let t=pr[0];if(alt&&t==='bar')t=alt;const [x,y]=a[k],[bx,by]=b[k]||a[k];
+    const sh=t==='bar'?`<circle cx="${x}" cy="${y}" r="7.5" fill="var(--red)"/><circle cx="${x}" cy="${y}" r="2" fill="var(--bg)"/>`:t==='db'?`<rect x="${x-5}" y="${y-3.5}" width="10" height="7" rx="2" fill="var(--red)"/>`:t==='kb'?`<circle cx="${x}" cy="${y+3}" r="5" fill="var(--red)"/><path d="M${x-3} ${y}a3 3 0 0 1 6 0" stroke="var(--red)" stroke-width="2" fill="none"/>`:t==='ball'?`<circle cx="${x}" cy="${y}" r="6" fill="var(--red)" fill-opacity=".85"/>`:t==='wheel'?`<circle cx="${x}" cy="${y+1}" r="5.5" fill="none" stroke="var(--red)" stroke-width="2.5"/>`:t==='plate'?`<rect x="${x+2}" y="${y-9}" width="4" height="18" rx="1" fill="var(--red)"/>`:'';
+    g+=`<g>${mv&&(x!==bx||y!==by)?`<animateTransform attributeName="transform" type="translate" values="0 0;${bx-x} ${by-y};0 0" ${T}/>`:''}${sh}</g>`}
+  return`<svg viewBox="0 -6 100 104" width="${sz}" height="${sz}" role="img" aria-label="Bewegungsskizze ${esc(n)}">${noG?'':'<line x1="4" y1="94" x2="96" y2="94" stroke="var(--line)" stroke-width="2"/>'}${g}</svg>`}
+function figCue(n){const P=FIGP[figKey(n).split(':')[0]]||FIGP.generic;return P[3]}
+function exInfoSheet(n){const x=exInfo({name:n}),l=libOf(n);
+  openSheet(`<div class="row"><h2 class="sp" style="font-size:28px">${esc(n)}</h2><button class="btn" data-act="close-info">Schließen</button></div>
+   <div style="display:flex;justify-content:center;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:16px">${figSVG(n,220,true)}</div>
+   <p>${esc(figCue(n))}</p>
+   <table class="sm"><tr><td>Bereich</td><td class="r">${esc(x.b)}</td></tr><tr><td>Art</td><td class="r">${x.z?'Zeitübung':esc(TN[x.t]==='Grund'?'Grundübung':TN[x.t])}</td></tr>${l&&l[5]?`<tr><td>Equipment</td><td class="r">${esc(l[5].replace(/\+/g,' + ').replace(/\|/g,' oder '))}</td></tr>`:''}</table>
+   <p class="sm mute">Skizze zeigt Start- und Endposition. Bei Schmerzen abbrechen; im Zweifel Technik von einem Trainer prüfen lassen.</p>`)}
+
 /* ---------- Header ---------- */
 function hero(){const L=lvlOf(S.profile.xp||0);$('#lvlTitle').textContent='Level '+L.l;
   $('#lvlSub').textContent=(CLS[S.profile.cls]?CLS[S.profile.cls].n+' · ':'')+L.rest+' / '+L.need+' XP bis Level '+(L.l+1);
@@ -569,8 +662,11 @@ function hero(){const L=lvlOf(S.profile.xp||0);$('#lvlTitle').textContent='Level
 function vHeute(){
   const A=S.profile.active;
   if(A)return vWorkout(A);
-  const today=wd(new Date()),P=S.profile.plans,heute=P.filter(p=>p.days.includes(today)),rest=P.filter(p=>!p.days.includes(today));
-  const card=p=>`<div class="card"><div class="row"><div class="sp"><h3 style="font-size:24px">${esc(p.name)}</h3><div class="mute sm">${p.art&&ART[p.art]?'<b style="color:var(--red)">'+ART[p.art].n+'</b> · ':''}${p.days.map(d=>DAYS[d]).join(' · ')||'kein Tag'} · ${p.ex.length} Übungen · ≈ ${durMin(p)} min</div></div><button class="btn p" data-act="start" data-id="${p.id}">Starten</button></div>
+  const today=wd(new Date()),P=S.profile.plans,tds=new Date().toDateString(),doneT=new Set(S.sessions.filter(s=>new Date(s.date).toDateString()===tds).map(s=>s.planId));
+  const nx=p=>p.days&&p.days.length?Math.min(...p.days.map(d=>{const n=(d-today+7)%7;return n===0&&doneT.has(p.id)?7:n})):99;
+  const heute=P.filter(p=>nx(p)===0),rest=P.filter(p=>nx(p)>0).map((p,i)=>[p,i]).sort((x,y)=>nx(x[0])-nx(y[0])||x[1]-y[1]).map(x=>x[0]);
+  const lab=p=>{const n=nx(p);return n===0?'Heute':n===1?'Morgen · '+DAYS[(today+1)%7]:n===7&&doneT.has(p.id)?'Heute erledigt ✓ · wieder nächsten '+DAYS[today]:n<99?'In '+n+' Tagen · '+DAYS[(today+n)%7]:'Kein fester Tag'};
+  const card=p=>`<div class="card"><div class="row"><div class="sp"><div class="sm" style="color:var(--blue);font-weight:600">${lab(p)}</div><h3 style="font-size:24px">${esc(p.name)}</h3><div class="mute sm">${p.art&&ART[p.art]?'<b style="color:var(--red)">'+ART[p.art].n+'</b> · ':''}${p.days.map(d=>DAYS[d]).join(' · ')||'kein Tag'} · ${p.ex.length} Übungen · ≈ ${durMin(p)} min</div></div><button class="btn p" data-act="start" data-id="${p.id}">Starten</button></div>
    <div class="sm mute" style="margin-top:8px">${p.ex.map(e=>{const r=recommend(e);return esc(e.name)+' <b style="color:var(--ink)">'+(r.w?kg(r.w)+' kg':'Körpergew.')+'</b>'}).join(' · ')}</div></div>`;
   if(!P.length)return`<h2 class="sec">Los geht's</h2><div class="card"><p>Noch kein Trainingsplan. Der Plan-Assistent fragt nach deinem Fokus (Beine, Rumpf, Rücken, Brust …), deinem Ziel und deinen Trainingstagen, schlägt eine Klasse vor und erstellt die Pläne.</p><div class="row"><button class="btn p" data-act="wizard">Plan-Assistent</button><button class="btn" data-act="new-plan">Selbst erstellen</button></div></div>`;
   const lb=S.profile.lastBackup,old=S.sessions.length&&(!lb||Date.now()-lb>7*864e5);
@@ -578,13 +674,13 @@ function vHeute(){
   const xs=examState(),ex=!xs.max&&xs.ready&&!xs.wait?`<div class="card row" style="border-color:var(--red)"><span class="sp sm"><b>Rangprüfung ${xs.next} verfügbar</b> – bestehe sie für den nächsten Rang.</span><button class="btn p" data-act="go-exam">Ansehen</button></div>`:'';
   return`${cp}${ex}${old?`<div class="card row" style="background:var(--bluebg);border-color:var(--blue)"><span class="sp sm">${lb?'Letzte Sicherung vor '+Math.floor((Date.now()-lb)/864e5)+' Tagen.':'Noch keine Sicherung in „Dateien“.'}</span><button class="btn b" data-act="go-backup">Sichern</button></div>`:''}
   <h2 class="sec">Heute · ${['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][today]}</h2>
-   ${heute.length?heute.map(card).join(''):'<div class="card mute">Heute ist kein Training geplant – Ruhetag oder freie Wahl unten.</div>'}
+   ${heute.length?heute.map(card).join(''):doneT.size?'<div class="card">Heutiges Training erledigt ✓ – es steht jetzt unten in der Liste.</div>':'<div class="card mute">Heute ist kein Training geplant – Ruhetag oder freie Wahl unten.</div>'}
    ${rest.length?'<h2 class="sec">Weitere Pläne</h2>'+rest.map(card).join(''):''}`}
 
 function vWorkout(A){
   const min=Math.floor((Date.now()-A.start)/60000);
   return`<div class="row" style="margin-top:18px"><div class="sp"><h2 style="font-size:30px">${esc(A.planName)}</h2>${A.art&&ART[A.art]?`<div class="sm"><b style="color:var(--red)">${ART[A.art].n}</b> – ${esc(ART[A.art].d)}</div>`:''}${A.placement?`<div class="sm"><b style="color:var(--blue)">Einstufungstest für ${esc(CLS[A.toCls].n)}</b> – pro Übung ein Testsatz (T) mit max. Wdh.</div>`:''}${A.exam?`<div class="sm"><b style="color:var(--blue)">Prüfung für Rang ${A.rankTo}</b> – alle Ziele im Prüfungssatz (P) schaffen.</div>`:''}<div class="mute sm" id="elapsed">läuft seit ${min} min${A.exam||A.placement?'':' · Ziel ≤ '+maxMin()+' min'}</div></div><button class="btn" data-act="cancel">Abbrechen</button></div>
-  ${A.ex.map((e,ei)=>{const r=e.target?{w:e.target.w,reps:String(e.target.r),why:''}:recommend(e.cfg),lt=e.target?'':lastTxt(e.cfg);return`<div class="card"><div class="row"><h3 class="sp" style="font-size:24px">${esc(e.name)}</h3><span class="mute sm">${e.cfg.sets}×${rngTxt(e.cfg)}</span></div>
+  ${A.ex.map((e,ei)=>{const r=e.target?{w:e.target.w,reps:String(e.target.r),why:''}:recommend(e.cfg),lt=e.target?'':lastTxt(e.cfg);return`<div class="card"><div class="row" style="flex-wrap:nowrap"><button class="fig2" data-act="exinfo" data-n="${esc(e.name)}" aria-label="Bild und Ausführung: ${esc(e.name)}">${figSVG(e.name,60,true)}</button><div class="sp"><h3 style="font-size:22px">${esc(e.name)}</h3><span class="mute sm">${e.cfg.sets}×${rngTxt(e.cfg)} · Bild antippen für Ausführung</span></div><div class="mv"><button class="btn" data-act="wex-up" data-e="${ei}" aria-label="Übung nach oben"${ei?'':' disabled'}>↑</button><button class="btn" data-act="wex-down" data-e="${ei}" aria-label="Übung nach unten"${ei<A.ex.length-1?'':' disabled'}>↓</button></div></div>
    ${e.target?examBox(e):''}<div class="rec"${e.target?' hidden':''}>Empfehlung: <b>${r.w?kg(A.deload?r05(r.w*0.9):r.w)+' kg':'Körpergewicht'} × ${esc(r.reps)}</b>${r.up?' ▲':r.down?' ▼':''}${exInfo(e.cfg).z?'':' · Reserve '+rirZiel(A.art)}<br>${A.deload?'Deload-Woche (Mönch): −10 % Gewicht, ein Satz weniger. ':''}${esc(r.why)}</div>
    ${lt?`<div class="last">${esc(lt)}</div>`:''}
    <div class="hd" style="margin-top:8px"><span>#</span><span>kg</span><span>${exInfo(e.cfg).z?'Sek.':'Wdh.'}</span><span>${exInfo(e.cfg).z?'Timer':'Reserve'}</span><span></span></div>
@@ -693,7 +789,8 @@ function drawChart(){const s=$('#chart');if(!s)return;const H=hist(exSel).slice(
 let draft=null;
 function openSheet(h){$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on')}
 function closeSheet(){$('#sheet').classList.remove('on');draft=null}
-function exRow(e,i){return`<div class="ex"><div class="row"><input value="${esc(e.name)}" placeholder="Übung, z. B. Bankdrücken" data-x="name" data-i="${i}" class="sp" aria-label="Übungsname"><button class="btn" data-act="ex-del" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+function exRow(e,i,arr){return`<div class="ex"><div class="row"><button class="fig2 s" data-act="exinfo" data-n="${esc(e.name||'')}" aria-label="Bild und Ausführung">${figSVG(e.name||'',40,false)}</button><input value="${esc(e.name)}" placeholder="Übung, z. B. Bankdrücken" data-x="name" data-i="${i}" class="sp" aria-label="Übungsname"><button class="btn" data-act="ex-del" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn" data-act="ex-up" data-i="${i}"${i?'':' disabled'}>↑ Nach oben</button><button class="btn" data-act="ex-down" data-i="${i}"${arr&&i<arr.length-1?'':' disabled'}>↓ Nach unten</button></div>
   <div class="exed">${[['sets','Sätze'],['rmin',exInfo(e).z?'Sek. min':'Wdh. min'],['rmax',exInfo(e).z?'Sek. max':'Wdh. max'],['start','Startgewicht kg'],['inc','Steigerung kg'],['rest','Pause s']].map(([f,l])=>`<label>${l}<input inputmode="decimal" value="${esc(String(e[f]).replace('.',','))}" data-x="${f}" data-i="${i}"></label>`).join('')}
   <label>Messung<select data-x="zeit" data-i="${i}"><option value=""${exInfo(e).z?'':' selected'}>Wiederholungen</option><option value="1"${exInfo(e).z?' selected':''}>Zeit (Sekunden)</option></select></label>
   <label>Art<select data-x="typ" data-i="${i}">${['auto','Explosiv','Grund','Isolation'].map(v=>`<option value="${v}"${(e.typ||'auto')===v?' selected':''}>${v==='auto'?'Automatisch':v==='Grund'?'Grundübung':v}</option>`).join('')}</select></label>
@@ -758,6 +855,10 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act],[da
   else if(a==='del-set'){if(A.ex[ei].sets.length>1){A.ex[ei].sets.pop();saveProfile();render()}}
   else if(a==='finish')finish();
   else if(a==='hold')holdStart(ei,si);
+  else if(a==='ex-up'||a==='ex-down'){draft.art=$('#pArt').value||undefined;draft.name=$('#pName').value;const i=+b.dataset.i,j=a==='ex-up'?i-1:i+1;if(j>=0&&j<draft.ex.length)[draft.ex[i],draft.ex[j]]=[draft.ex[j],draft.ex[i]];editor()}
+  else if(a==='wex-up'||a==='wex-down'){if(hold)return;const j=a==='wex-up'?ei-1:ei+1;if(j>=0&&j<A.ex.length){[A.ex[ei],A.ex[j]]=[A.ex[j],A.ex[ei]];saveProfile();render()}}
+  else if(a==='exinfo'){if(draft&&$('#pName')){draft.name=$('#pName').value;draft.art=$('#pArt').value||undefined}exInfoSheet(b.dataset.n)}
+  else if(a==='close-info'){if(draft)editor();else closeSheet()}
   else if(a==='hold-stop')holdStop();
   else if(a==='cancel')openSheet(`<h2 style="font-size:26px">Training abbrechen?</h2><p>Die Eingaben dieses Trainings gehen verloren, es gibt keine XP.</p><div class="row"><button class="btn" data-act="close">Weiter trainieren</button><button class="btn p" data-act="cancel-ok">Abbrechen</button></div>`);
   else if(a==='cancel-ok'){P.active=null;P.pending=null;saveProfile();closeSheet();clearInterval(restI);$('#rest').classList.remove('on');$('#hold').classList.remove('on');clearInterval(holdI);render()}
