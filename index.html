@@ -652,6 +652,35 @@ function exInfoSheet(n){const x=exInfo({name:n}),l=libOf(n);
    <table class="sm"><tr><td>Bereich</td><td class="r">${esc(x.b)}</td></tr><tr><td>Art</td><td class="r">${x.z?'Zeitübung':esc(TN[x.t]==='Grund'?'Grundübung':TN[x.t])}</td></tr>${l&&l[5]?`<tr><td>Equipment</td><td class="r">${esc(l[5].replace(/\+/g,' + ').replace(/\|/g,' oder '))}</td></tr>`:''}</table>
    <p class="sm mute">Skizze zeigt Start- und Endposition. Bei Schmerzen abbrechen; im Zweifel Technik von einem Trainer prüfen lassen.</p>`)}
 
+/* ---------- Alternativen: gleiche Zielmuskeln ---------- */
+const MUSC={Quadrizeps:['Kniebeuge','Goblet Squat','Bulgarische Kniebeuge','Beinpresse','Ausfallschritte','Wandsitzen','Sprungkniebeuge','Box Jumps','Sprungausfallschritte','Weitsprung aus dem Stand'],
+ 'Gesäß & Beinbeuger':['Rumänisches Kreuzheben','Hip Thrust','Glute Bridge','Einbeiniges Kreuzheben','Beinbeuger','Kettlebell-Swing','Kreuzheben','Weitsprung aus dem Stand','Rückenstrecken (Superman)'],
+ Waden:['Wadenheben','Box Jumps','Sprungkniebeuge'],
+ Bauch:['Hängendes Beinheben','Beinheben liegend','Ab-Wheel','Dead Bug','Hollow Hold','Planke','Mountain Climbers explosiv','Medizinball-Slam'],
+ 'Seitliche Bauchmuskeln':['Pallof-Press','Kabel-Holzhacker','Russian Twist','Seitstütz (je Seite)','Medizinball-Rotationswurf'],
+ 'Latissimus':['Klimmzüge','Latzug','Explosive Klimmzüge','Dead Hang'],
+ 'Oberer Rücken':['Langhantelrudern','Kurzhantelrudern einarmig','Kabelrudern','Rudern unter der Stange','Explosives Kabelrudern','Face Pulls'],
+ 'Unterer Rücken':['Kreuzheben','Rückenstrecken (Superman)','Rumänisches Kreuzheben'],
+ Brust:['Bankdrücken','Kurzhantel-Bankdrücken','Schrägbankdrücken Kurzhantel','Kurzhantel-Bodendrücken','Dips','Liegestütze','Kabelzug-Fliegende','Explosive Liegestütze','Medizinball-Brustpass'],
+ 'Vordere Schulter':['Schulterdrücken','Pike-Liegestütze','Push Press','Schrägbankdrücken Kurzhantel'],
+ 'Seitliche & hintere Schulter':['Seitheben','Face Pulls','Außenrotation'],
+ Bizeps:['Bizepscurls','Hammercurls','Klimmzüge'],
+ Trizeps:['Trizepsdrücken am Kabel','Enge Liegestütze','Trizeps-Dips an der Bank','Überkopf-Trizepsstrecken','Dips'],
+ Griffkraft:['Farmers Walk','Dead Hang']};
+function muscOf(n){const k=key(n);const g=Object.keys(MUSC).filter(m=>MUSC[m].some(x=>key(x)===k));if(g.length)return g;
+  const b=exInfo({name:n}).b;return{Beine:['Quadrizeps'],Rumpf:['Bauch'],Rücken:['Oberer Rücken'],Brust:['Brust'],Schultern:['Vordere Schulter'],Arme:['Bizeps']}[b]||[]}
+function altList(n){const k=key(n),mine=muscOf(n),b=exInfo({name:n}).b,t=exInfo({name:n}).t,z=!!exInfo({name:n}).z;
+  const sc=LIB.filter(l=>key(l[0])!==k).map(l=>{const g=muscOf(l[0]),sh=g.filter(x=>x===mine[0]).length*3+g.filter(x=>mine.includes(x)).length;return{l,g,s:sh?sh*10+(l[2]===t?2:0)+((l[6]==='T')===z?3:0):(l[1]===b?1:0)}}).filter(x=>x.s>0).sort((a,c)=>c.s-a.s);
+  return{ok:sc.filter(x=>avail(x.l[0])),no:sc.filter(x=>!avail(x.l[0])).length,mine}}
+function swapSheet(n,ctx,i){const L=altList(n);
+  openSheet(`<div class="row"><h2 class="sp" style="font-size:26px">Alternativen zu ${esc(n)}</h2><button class="btn" data-act="close-info">Schließen</button></div>
+   <p class="sm mute">Zielmuskeln: <b style="color:var(--ink)">${esc(L.mine.join(', ')||'–')}</b>. Sortiert nach Übereinstimmung, passend zu deinem Equipment.</p>
+   ${ctx==='w'?`<label class="row sm" style="margin:6px 0 10px"><input type="checkbox" id="swapPlan" style="width:24px;min-height:24px"> Auch im Plan dauerhaft ersetzen</label>`:''}
+   <div class="specs">${L.ok.slice(0,12).map(x=>{const l=x.l,z=l[6]==='T';return`<button class="spec" style="display:flex;gap:10px;align-items:center" data-act="swap-pick" data-ctx="${ctx}" data-i="${i}" data-n="${esc(l[0])}"><span class="fig2 s">${figSVG(l[0],40,false)}</span><span class="sp"><b>${esc(l[0])}</b><span class="sm mute">${esc(x.g.slice(0,2).join(', ')||l[1])} · ${z?'Zeitübung':l[2]==='E'?'Explosiv':l[2]==='G'?'Grundübung':'Isolation'}${l[5]?' · '+esc(l[5].replace(/\+/g,' + ').replace(/\|/g,' oder ')):' · ohne Geräte'}</span></span></button>`}).join('')||'<p class="sm">Keine passende Alternative mit deinem Equipment gefunden.</p>'}</div>
+   ${L.no?`<p class="sm mute">${L.no} weitere Alternative(n) brauchen Equipment, das du nicht ausgewählt hast (Tab Held → Equipment).</p>`:''}`)}
+function swapEx(old,n,art){const neu=libEx(n,art||'H'),a=exInfo(old),b=exInfo({name:n});
+  if(!!a.z===!!b.z&&(a.t==='E')===(b.t==='E')&&old.sets){neu.sets=old.sets;neu.rmin=old.rmin;neu.rmax=old.rmax;neu.rest=old.rest}return{...neu,id:old.id||neu.id}}
+
 /* ---------- Header ---------- */
 function hero(){const L=lvlOf(S.profile.xp||0);$('#lvlTitle').textContent='Level '+L.l;
   $('#lvlSub').textContent=(CLS[S.profile.cls]?CLS[S.profile.cls].n+' · ':'')+L.rest+' / '+L.need+' XP bis Level '+(L.l+1);
@@ -689,7 +718,7 @@ function vWorkout(A){
      <input inputmode="numeric" value="${s.r||''}" placeholder="${esc(r.reps)}" data-f="r" data-e="${ei}" data-s="${si}" aria-label="Wiederholungen Satz ${si+1}">
      ${exInfo(e.cfg).z?`<button class="chk" data-act="hold" data-e="${ei}" data-s="${si}" aria-label="Stoppuhr starten" style="width:100%">⏱</button>`:`<select data-f="rir" data-e="${ei}" data-s="${si}" aria-label="Wiederholungen in Reserve">${['','0','1','2','3','4'].map(v=>`<option value="${v}"${String(s.rir)===v?' selected':''}>${v===''?'–':v==='4'?'4+':v}</option>`).join('')}</select>`}
      <button class="chk${s.done?' on':''}" data-act="done" data-e="${ei}" data-s="${si}" aria-label="Satz erledigt">✓</button></div>`).join('')}
-   <div class="row" style="margin-top:6px"><button class="btn" data-act="add-set" data-e="${ei}">+ Satz</button><button class="btn" data-act="del-set" data-e="${ei}">− Satz</button></div></div>`}).join('')}
+   <div class="row" style="margin-top:6px"><button class="btn" data-act="add-set" data-e="${ei}">+ Satz</button><button class="btn" data-act="del-set" data-e="${ei}">− Satz</button>${e.target?'':`<button class="btn" data-act="swap" data-e="${ei}">⇄ Ersetzen</button>`}</div></div>`}).join('')}
   <p class="mute sm">Reserve = Wiederholungen, die du noch geschafft hättest (RIR). Optional, verbessert die Empfehlung. Bei Zeitübungen startet ⏱ eine Stoppuhr, die Zeit wird beim Stoppen eingetragen.</p>
   <button class="btn p w" data-act="finish" style="min-height:54px;font-size:18px">Training beenden</button>`}
 
@@ -790,7 +819,7 @@ let draft=null;
 function openSheet(h){$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on')}
 function closeSheet(){$('#sheet').classList.remove('on');draft=null}
 function exRow(e,i,arr){return`<div class="ex"><div class="row"><button class="fig2 s" data-act="exinfo" data-n="${esc(e.name||'')}" aria-label="Bild und Ausführung">${figSVG(e.name||'',40,false)}</button><input value="${esc(e.name)}" placeholder="Übung, z. B. Bankdrücken" data-x="name" data-i="${i}" class="sp" aria-label="Übungsname"><button class="btn" data-act="ex-del" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
-  <div class="row" style="margin-top:6px"><button class="btn" data-act="ex-up" data-i="${i}"${i?'':' disabled'}>↑ Nach oben</button><button class="btn" data-act="ex-down" data-i="${i}"${arr&&i<arr.length-1?'':' disabled'}>↓ Nach unten</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn" data-act="ex-up" data-i="${i}"${i?'':' disabled'}>↑ Nach oben</button><button class="btn" data-act="ex-down" data-i="${i}"${arr&&i<arr.length-1?'':' disabled'}>↓ Nach unten</button><button class="btn" data-act="eswap" data-i="${i}"${e.name?'':' disabled'}>⇄ Ersetzen</button></div>
   <div class="exed">${[['sets','Sätze'],['rmin',exInfo(e).z?'Sek. min':'Wdh. min'],['rmax',exInfo(e).z?'Sek. max':'Wdh. max'],['start','Startgewicht kg'],['inc','Steigerung kg'],['rest','Pause s']].map(([f,l])=>`<label>${l}<input inputmode="decimal" value="${esc(String(e[f]).replace('.',','))}" data-x="${f}" data-i="${i}"></label>`).join('')}
   <label>Messung<select data-x="zeit" data-i="${i}"><option value=""${exInfo(e).z?'':' selected'}>Wiederholungen</option><option value="1"${exInfo(e).z?' selected':''}>Zeit (Sekunden)</option></select></label>
   <label>Art<select data-x="typ" data-i="${i}">${['auto','Explosiv','Grund','Isolation'].map(v=>`<option value="${v}"${(e.typ||'auto')===v?' selected':''}>${v==='auto'?'Automatisch':v==='Grund'?'Grundübung':v}</option>`).join('')}</select></label>
@@ -859,6 +888,14 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act],[da
   else if(a==='wex-up'||a==='wex-down'){if(hold)return;const j=a==='wex-up'?ei-1:ei+1;if(j>=0&&j<A.ex.length){[A.ex[ei],A.ex[j]]=[A.ex[j],A.ex[ei]];saveProfile();render()}}
   else if(a==='exinfo'){if(draft&&$('#pName')){draft.name=$('#pName').value;draft.art=$('#pArt').value||undefined}exInfoSheet(b.dataset.n)}
   else if(a==='close-info'){if(draft)editor();else closeSheet()}
+  else if(a==='swap'){if(hold)return;swapSheet(A.ex[ei].name,'w',ei)}
+  else if(a==='eswap'){draft.name=$('#pName').value;draft.art=$('#pArt').value||undefined;const x=draft.ex[+b.dataset.i];if(x&&x.name)swapSheet(x.name,'e',+b.dataset.i)}
+  else if(a==='swap-pick'){const n=b.dataset.n,i=+b.dataset.i;
+    if(b.dataset.ctx==='e'&&draft){draft.ex[i]=swapEx(draft.ex[i],n,draft.art||(CLS[P.cls]?CLS[P.cls].seq[0]:'H'));editor();return}
+    if(!A||!A.ex[i])return;const old=A.ex[i],perm=$('#swapPlan')&&$('#swapPlan').checked,cfg=swapEx(old.cfg,n,A.art),r=recommend(cfg),done=old.sets.filter(s=>s.done).length;
+    const nx={name:n,cfg,sets:Array.from({length:Math.max(1,cfg.sets-done)},()=>({w:r.w,r:'',rir:'',done:false}))};if(done){old.sets=old.sets.filter(s=>s.done);A.ex.splice(i+1,0,nx)}else A.ex[i]=nx;
+    let msg='';if(perm){const p=P.plans.find(x=>x.id===A.planId);if(p){const j=p.ex.findIndex(x=>key(x.name)===key(old.name));if(j>=0){p.ex[j]=swapEx(p.ex[j],n,p.art);msg=' Auch im Plan „'+p.name+'“ ersetzt.'}}}
+    saveProfile();closeSheet();render();if(done||msg)openSheet(`<h2 style="font-size:24px">${esc(old.name)} → ${esc(n)}</h2><p class="sm">${done?'Deine '+done+' erledigten Sätze bleiben bei '+esc(old.name)+' gespeichert, '+esc(n)+' folgt direkt danach mit den restlichen Sätzen. ':''}${esc(msg)}</p><button class="btn p w" data-act="close">OK</button>`)}
   else if(a==='hold-stop')holdStop();
   else if(a==='cancel')openSheet(`<h2 style="font-size:26px">Training abbrechen?</h2><p>Die Eingaben dieses Trainings gehen verloren, es gibt keine XP.</p><div class="row"><button class="btn" data-act="close">Weiter trainieren</button><button class="btn p" data-act="cancel-ok">Abbrechen</button></div>`);
   else if(a==='cancel-ok'){P.active=null;P.pending=null;saveProfile();closeSheet();clearInterval(restI);$('#rest').classList.remove('on');$('#hold').classList.remove('on');clearInterval(holdI);render()}
